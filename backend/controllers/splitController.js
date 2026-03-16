@@ -3,7 +3,6 @@ const Friend = require('../models/Friend');
 const Transaction = require('../models/Transaction');
 const { validationResult } = require('express-validator');
 
-// Get all splits
 exports.getSplits = async (req, res) => {
   try {
     const splits = await Split.find({ 
@@ -23,7 +22,6 @@ exports.getSplits = async (req, res) => {
   }
 };
 
-// Create split
 exports.createSplit = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -33,25 +31,22 @@ exports.createSplit = async (req, res) => {
 
     const { amount, category, description, date, paidBy, splitWith } = req.body;
 
-    // Calculate split amounts
+  
     const totalParticipants = splitWith.length + 1; // +1 for the user
     const perPersonAmount = amount / totalParticipants;
 
-    // Create splits array
     const splits = splitWith.map(friendId => ({
       friend: friendId,
       amount: perPersonAmount,
       isPaid: false
     }));
 
-    // Add the paying user's split
     splits.push({
       user: req.userId,
       amount: perPersonAmount,
       isPaid: paidBy === req.userId
     });
 
-    // Create split transaction
     const split = new Split({
       paidBy: paidBy || req.userId,
       totalAmount: amount,
@@ -63,22 +58,18 @@ exports.createSplit = async (req, res) => {
 
     await split.save();
 
-    // Update friend balances
     for (const friendId of splitWith) {
       const friend = await Friend.findOne({ _id: friendId, user: req.userId });
       if (friend) {
         if (paidBy === req.userId) {
-          // Friend owes the user
           friend.balance += perPersonAmount;
         } else {
-          // User owes the friend
           friend.balance -= perPersonAmount;
         }
         await friend.save();
       }
     }
 
-    // Create expense transaction for the payer
     if (paidBy === req.userId) {
       const transaction = new Transaction({
         user: req.userId,
@@ -99,7 +90,7 @@ exports.createSplit = async (req, res) => {
   }
 };
 
-// Settle up with friend
+
 exports.settleUp = async (req, res) => {
   try {
     const { friendId, amount } = req.body;
@@ -109,11 +100,9 @@ exports.settleUp = async (req, res) => {
       return res.status(404).json({ error: 'Friend not found' });
     }
 
-    // Update friend balance
     friend.balance -= amount;
     await friend.save();
 
-    // Create settlement transaction
     const transaction = new Transaction({
       user: req.userId,
       type: friend.balance > 0 ? 'income' : 'expense',

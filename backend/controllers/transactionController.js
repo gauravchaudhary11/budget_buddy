@@ -2,21 +2,20 @@ const Transaction = require('../models/Transaction');
 const User = require('../models/User');
 const { validationResult } = require('express-validator');
 
-// Helper: Apply transaction effect
 const applyTransactionToBalance = (user, type, amount) => {
   amount = parseFloat(amount);
   if (type === 'income') user.walletBalance += amount;
   else user.walletBalance -= amount;
 };
 
-// Helper: Reverse transaction effect
+
 const reverseTransactionFromBalance = (user, type, amount) => {
   amount = parseFloat(amount);
   if (type === 'income') user.walletBalance -= amount;
   else user.walletBalance += amount;
 };
 
-// Get all transactions
+
 exports.getTransactions = async (req, res) => {
   try {
     const { month, year, type } = req.query;
@@ -40,7 +39,6 @@ exports.getTransactions = async (req, res) => {
   }
 };
 
-// ✅ Create transaction with balance check
 exports.createTransaction = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -57,7 +55,6 @@ exports.createTransaction = async (req, res) => {
 
     const user = await User.findById(req.userId);
 
-    // ❗Block overspending
     if (type === 'expense' && parsedAmount > user.walletBalance) {
       return res.status(400).json({ error: 'Insufficient wallet balance' });
     }
@@ -88,7 +85,6 @@ exports.createTransaction = async (req, res) => {
   }
 };
 
-// ✅ Update transaction with balance check
 exports.updateTransaction = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -107,16 +103,14 @@ exports.updateTransaction = async (req, res) => {
     const user = await User.findById(req.userId);
     reverseTransactionFromBalance(user, oldType, oldAmount); // remove old effect
 
-    // Prepare new transaction data
     Object.assign(transaction, req.body);
     transaction.amount = parseFloat(transaction.amount);
 
-    // Check overspending on updated amount
     if (
       transaction.type === 'expense' &&
       transaction.amount > user.walletBalance
     ) {
-      // Restore old state
+ 
       applyTransactionToBalance(user, oldType, oldAmount);
       return res.status(400).json({ error: 'Insufficient wallet balance for this update' });
     }
@@ -136,7 +130,6 @@ exports.updateTransaction = async (req, res) => {
   }
 };
 
-// Delete transaction
 exports.deleteTransaction = async (req, res) => {
   try {
     const transaction = await Transaction.findOne({ _id: req.params.id, user: req.userId });
@@ -161,7 +154,6 @@ exports.deleteTransaction = async (req, res) => {
   }
 };
 
-// Get statistics
 exports.getStatistics = async (req, res) => {
   try {
     const transactions = await Transaction.find({ user: req.userId });
@@ -200,7 +192,6 @@ exports.getStatistics = async (req, res) => {
   }
 };
 
-// Process recurring transactions
 exports.processRecurringTransactions = async (req, res) => {
   try {
     const today = new Date();
@@ -238,7 +229,6 @@ exports.processRecurringTransactions = async (req, res) => {
         balanceChange -= amt;
       }
 
-      // Update nextDate
       const nextDate = new Date(recurring.recurringDetails.nextDate);
       switch (recurring.recurringDetails.frequency) {
         case 'daily':

@@ -1,7 +1,6 @@
 const Friend = require('../models/Friend');
 const { validationResult } = require('express-validator');
 
-// Get all friends
 exports.getFriends = async (req, res) => {
   try {
     const friends = await Friend.find({ user: req.userId });
@@ -12,7 +11,6 @@ exports.getFriends = async (req, res) => {
   }
 };
 
-// Add friend
 exports.addFriend = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -22,7 +20,6 @@ exports.addFriend = async (req, res) => {
 
     const { name, email } = req.body;
 
-    // Check if friend already exists
     const existingFriend = await Friend.findOne({ user: req.userId, email });
     if (existingFriend) {
       return res.status(400).json({ error: 'Friend already exists' });
@@ -42,7 +39,6 @@ exports.addFriend = async (req, res) => {
   }
 };
 
-// Update friend
 exports.updateFriend = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -64,7 +60,6 @@ exports.updateFriend = async (req, res) => {
   }
 };
 
-// Delete friend
 exports.deleteFriend = async (req, res) => {
   try {
     const friend = await Friend.findOne({ _id: req.params.id, user: req.userId });

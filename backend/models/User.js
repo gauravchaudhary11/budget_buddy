@@ -1,4 +1,4 @@
-// User model placeholder
+
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({

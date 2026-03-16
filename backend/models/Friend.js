@@ -19,7 +19,7 @@ const friendSchema = new mongoose.Schema({
   },
   balance: {
     type: Number,
-    default: 0  // Positive means friend owes user, negative means user owes friend
+    default: 0 
   },
   createdAt: {
     type: Date,
@@ -27,7 +27,6 @@ const friendSchema = new mongoose.Schema({
   }
 });
 
-// Compound index to ensure unique friends per user
 friendSchema.index({ user: 1, email: 1 }, { unique: true });
 
 module.exports = mongoose.model('Friend', friendSchema);
